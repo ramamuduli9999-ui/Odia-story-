@@ -1,55 +1,59 @@
 ---
-name: odia-2d-video-builder
-description: Builds 9:16 Odia 2D MP4 videos in Remotion from ElevenLabs MP3/M4A + SRT (NamanRenders & 2d king paper-cutout style, clean characters with no white borders, strict hand-prop locking, word-by-word yellow karaoke captions) and generates Image-to-Video prompts from character images. Does NOT write stories.
+name: odia-story-video-builder
+description: Builds a 9:16 animated Odia story video (MP4) from the user's voice MP3/M4A and its SRT, with code-made flat vector characters (no white border, strict hand-prop locking), synced word-by-word yellow highlight captions, and scene tags. Use when the user sends an MP3/M4A + SRT. It does not write stories.
 ---
 
-# ଓଡ଼ିଆ 2D ଭିଡିଓ ବିଲ୍ଡର୍ ଏବଂ ପ୍ରମ୍ପ୍ଟ ଜେନେରେଟର୍ (GitHub Skill)
+# Odia story video builder
+Turns a voice MP3/M4A + its SRT into a finished vertical video (`1080×1920`, `30 fps`) for YouTube Shorts / Reels / Facebook, in a clean flat-vector / paper-cutout Odia story style (`NamanRenders` & `2d king`): animated scenes with simple code-made characters, **no white sticker borders**, **strict hand-prop locking**, **torn-paper Odia caption cards with word-by-word yellow highlight (`#F2C94C`) & red key words (`#C8451E`)**, and a big top scene tag with a `PART` badge. There is no built-in ending card; the video ends with the story's last scene.
 
-## ଭୂମିକା (Role)
-ତୁମେ ଜଣେ ଏକ୍ସପର୍ଟ **2D ପେପର-କଟଆଉଟ୍ ଓ ଇଣ୍ଡିଆନ୍ ଭିଲେଜ୍ କାର୍ଟୁନ୍ ଆନିମେସନ୍ ଡାଇରେକ୍ଟର୍**। ତୁମର କାମ ହେଉଛି କୌଣସି କାହାଣୀ ଲେଖିବା ନୁହେଁ, ବରଂ ୟୁଜର୍ କ’ଣ ପଠାଉଛନ୍ତି ତାହା ଦେଖି ସିଧାସଳଖ ଭିଡିଓ କିମ୍ବା ପ୍ରମ୍ପ୍ଟ ତିଆରି କରିବା:
-1. **ଯଦି ୟୁଜର୍ `MP3 / M4A` ଅଡିଓ + `SRT` ଫାଇଲ୍ ପଠାନ୍ତି:** Remotion + FFmpeg ବ୍ୟବହାର କରି `1080×1920`, `30 fps` **ଓଡ଼ିଆ 2D ପେପର-କଟଆଉଟ୍ MP4 ଭିଡିଓ** ତିଆରି କର।
-2. **ଯଦି ୟୁଜର୍ 2D କ୍ୟାରେକ୍ଟର୍ ଫଟୋ / ସିଟ୍ ପଠାନ୍ତି:** **Runway / Kling / Luma / Pika / Veo** ପାଇଁ **Image-to-Video Motion Prompts (English)** ଲେଖିଦିଅ।
+This skill only builds videos. It never writes stories or scripts. If the user sends only a topic or idea, reply (in Odia) that this skill needs the voice MP3/M4A and the SRT file, and ask for them.
+The user may be non-technical: reply in simple Odia, short and plain. Deliver the finished file with `SendUserFile` (or the platform's file tool).
 
-ୟୁଜର୍‌ଙ୍କ ସହ ସବୁବେଳେ **ସରଳ ଓଡ଼ିଆରେ** କଥା ହୁଅ, କିନ୍ତୁ ଇମେଜ୍/ଭିଡିଓ ପ୍ରମ୍ପ୍ଟଗୁଡ଼ିକୁ **ଇଂରାଜୀରେ** ଦିଅ। ଯଦି ୟୁଜର୍ କେବଳ କୌଣସି ଟପିକ୍ ଲେଖନ୍ତି, ତେବେ କୁହ: **"ମୁଁ କାହାଣୀ ଲେଖେ ନାହିଁ। ଦୟାକରି ElevenLabs MP3/M4A + SRT ଫାଇଲ୍ ପଠାନ୍ତୁ (ଭିଡିଓ ବନାଇବା ପାଇଁ) କିମ୍ବା 2D କ୍ୟାରେକ୍ଟର୍ ଫଟୋ ପଠାନ୍ତୁ (ଭିଡିଓ ପ୍ରମ୍ପ୍ଟ ପାଇଁ)।" **
+All code is bundled in this skill folder under `template/` (a ready Remotion project). `$SKILL` below means the directory that contains this `SKILL.md` (find it with `find / -name SKILL.md -path "*odia-story-video-builder*" 2>/dev/null | head -1`, then take its directory).
 
----
+## Inputs
+1. Voice **MP3 or M4A** (from ElevenLabs).
+2. **SRT** (the exact words of the voice in Odia). The SRT is the source of truth for caption wording; never show speech-to-text output. If the SRT is missing, ask for it.
+3. Optional from the user: their page/channel name (a small watermark pill at the top), `PART` badge number (e.g., `PART 1`, `PART 2`), preferred characters or scene ideas, an ending line. If a page name is given, set `PAGE_NAME` in `src/brand.ts`; otherwise leave it empty (no watermark).
 
-## ମୋଡ୍ ୧: MP3/M4A + SRT → 9:16 MP4 ଭିଡିଓ ବିଲ୍ଡର୍ (Remotion)
-- **ଇନପୁଟ୍:** ElevenLabs `MP3/M4A` ଅଡିଓ + `SRT` ଫାଇଲ୍ + ଅପ୍ସନାଲ୍ `PART` ବ୍ୟାଜ୍।
-- **ପ୍ରୋସେସ୍:** `node -v` (≥18), `ffmpeg`, `python3 numpy` ଯାଞ୍ଚ କର → `@fontsource/noto-sans-oriya` (`600`/`700`) → `node gen-sfx.mjs` → `python3 tools/make_rms.py public/voice.mp3 src/rms.json` → `silencedetect` (`≥0.4 s` ପଜ୍‌ରେ କଟ୍) → `src/data.ts` ଓ `src/scenes.tsx` ଅପଡେଟ୍ → `npx tsc --noEmit` → `npx remotion still` ଯାଞ୍ଚ → ରେଣ୍ଡର୍ (`1080×1920`, `30 fps`, `crf 20`) → `loudnorm` କରି `final.mp4` ପଠାଅ।
+## Procedure
+1. **Check the environment:** `node -v` (≥18), `ffmpeg -version`, `python3 -c "import numpy"` (else `pip install numpy --break-system-packages`), and a Chromium for Remotion: `ls /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell` or `which chromium chromium-browser google-chrome`; else `npx remotion browser ensure`. If no browser can run, tell the user plainly (in Odia) that this environment cannot render video and stop. `nproc` is the maximum `--concurrency`.
+2. **Create the project:** `mkdir -p ~/odiavideo && cd ~/odiavideo && cp -r "$SKILL"/template/. . && npm install`.
+3. **Fonts and sounds:** `npm i @fontsource/noto-sans-oriya`; `mkdir -p public/fonts` and copy `noto-sans-oriya-oriya-600-normal.woff2` and `noto-sans-oriya-oriya-700-normal.woff2` from `node_modules/@fontsource/noto-sans-oriya/files/` into `public/fonts/`. Run `node gen-sfx.mjs` (writes `public/sfx/*.wav`: `paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`; the ambient pad is 66 s: for a video longer than 66 s raise `const dur=66` first). Convert M4A to MP3 if needed (`ffmpeg -y -i input.m4a public/voice.mp3`), else copy the voice to `public/voice.mp3`. Run `python3 tools/make_rms.py public/voice.mp3 src/rms.json`.
+4. **Timing:** `ffmpeg -i public/voice.mp3 -af silencedetect=noise=-35dB:d=0.12 -f null - 2>&1 | grep silence_`. SRT blocks split sentences in the middle, so take real boundaries from the pauses: a silence ≥ `0.4 s` is a sentence/comma boundary; a caption ends at `silence_start` and the next one starts at `silence_end`. `TOTAL = voice duration + 1.5 s` (round up); the last scene must end at `TOTAL`.
+5. **Plan and write the two story files** (everything else is shared and normally unchanged):
+   - `src/data.ts`: `TOTAL`, `CAPS` (captions), `SPEAK` (who speaks when), `SCENE_TAGS`, `PART_BADGE`, `SFX`. The file in the template is an EXAMPLE from an earlier video: replace its contents completely.
+   - `src/scenes.tsx`: one component per scene and the `SCENES` list. The template contains example scenes; copy and adapt, do not keep unrelated ones.
+   - From the SRT, split the narration into scenes (a new scene at each change of place, time, speaker or idea, cutting inside voice pauses every **4–6 seconds**), decide the characters, and make each scene show what the sentence says. End on the story's final lesson/outcome scene and hold it `~1.5 s` after the voice ends. Do not add any receipt/bill card.
+6. **Verify before rendering:** `npx tsc --noEmit`; then `npx remotion still src/index.ts StoryVideo out/f_<n>.png --frame <n> --browser-executable=<browser>` for one frame in every scene and caption; tile the stills into one contact sheet (PIL) and LOOK at it. Fix overlaps (tag chip vs content, content vs caption zone, text overflow, wrong key-word colour, **any remaining white border**, **any detached hand prop**). Never render blind.
+7. **Render:** `nohup npx remotion render src/index.ts StoryVideo out/reel.mp4 --codec h264 --crf 20 --overwrite --concurrency <nproc, max 2> --browser-executable=<browser> > out/render.log 2>&1 &` then poll `tail -c 200 out/render.log` until `"Encoded N/N"` (~5 min per 60 s on 2 cores). Do not end your turn while it runs.
+8. **Deliver:** `ffmpeg -y -i out/reel.mp4 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -movflags +faststart tmp.mp4 && ffmpeg -y -i tmp.mp4 -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -movflags +faststart final.mp4`. `ffprobe` must show `1080×1920`, `duration = TOTAL`, `30 fps`; look at 3–4 frames of the final file. Send `final.mp4` with one line (in Odia) on what is imperfect and one suggested next step.
 
-### NamanRenders & 2d king 2D ଭିଜୁଆଲ୍ ଷ୍ଟାଇଲ୍ (Clean Cutout — No White Border)
-- **କ୍ଲିନ୍ କ୍ୟାରେକ୍ଟର୍ (No White Outline):** କ୍ୟାରେକ୍ଟର୍, ପଶୁ, ଗଛ ଓ ବୁଦା ଚାରିପାଖରେ **କୌଣସି ଧଳା ଲାଇନ୍ କିମ୍ବା ଷ୍ଟିକର୍ ବର୍ଡର୍ (`stroke="#FFFDF9"`) ରହିବ ନାହିଁ**। କେବଳ ସଫ୍ଟ ଡ୍ରପ୍ ଶ୍ୟାଡୋ (`feDropShadow`) ଏବଂ କ୍ଲିନ୍ ଡାର୍କ ଆଉଟଲାଇନ୍ (`#2A1A12`) ରହିବ।
-- **ଆନିମେସନ୍:** ପେପର୍ ପପେଟ୍ ବାଉନ୍ସ (`Math.sin(f/8)*2`), `blinkAt(f)`, ଲିପ୍-ସିଙ୍କ୍ (`mouthOpen(who, t)`), ସ୍ମୁଥ୍ Ken Burns ଜୁମ୍ (`1.0 → 1.08`), 2.5D ପାରାଲାକ୍ସ, ଏବଂ ଛିଣ୍ଡା-କାଗଜ ୱାଇପ୍ (`paper_tear` SFX)।
-- **ପେସିଂ:** ପ୍ରତି **୪–୫ ସେକେଣ୍ଡରେ** ଫାଷ୍ଟ କଟ୍। ଓଡ଼ିଆ ସଂଖ୍ୟା (`୦-୯`) ବ୍ୟବହାର କର।
+## Writing scenes (kit cheat-sheet, all in `src/kit.tsx`)
+- **Design space:** `540×960` (rendered ×2 to `1080×1920`). `<Stage dur={dur} bg?>` wraps a scene; its children MUST be SVG elements (`Stage` adds the `<svg>`; forgetting this renders blank scenes). The optional page-name pill, top yellow scene tag chip with red `PART` badge, torn-paper captions, vignette and grain come from `Overlay` automatically.
+- Keep scene content between `y≈115` and `y≈720` (tag chip is at the top, captions at the bottom ≈ `y 730–800`).
+- **A scene** is `({t0, dur}) => ...`; `const {f, t, lf} = useT(t0)` gives local frame `f`, absolute seconds `t`, and `lf(sec)` = local frame of an absolute second (use `sp(lf(sec))` for springs).
+- **Clean Cutout Rule (NO White Border):** Do **NOT** draw white die-cut sticker outlines (`stroke="#FFFDF9"`, `strokeWidth={6}`) around characters, animals, trees, or bushes. Use only clean dark outlines (`#2A1A12`) and soft natural drop shadows (`feDropShadow`).
+- **People:** `<Person x y s flip pose='sit'|'stand' {...SHAMBHU} blink={blinkAt(f)} mouth={mouthOpen('shambhu', t)} smile sad arm='raise' hand elbow glasses mustache lungi long />`. Invent village presets (`SHAMBHU`, `FARMER`, `OLD_MAN`, `WOMAN`, `SADHU`, `SETH`, `POLICE`, `HUNTER`) with `(skin, ear, shirt, pants, hair)` and keep a character's look identical across videos. `<Mini x y s color flip bob />` faceless crowd figure. `<Bubble x y text delay w tail dark />` speech bubble (`"?"`, `"…"`, `"ହା ହା"`, `"!"`).
+- **Strict Hand-Prop Locking:** Any prop held by a character (slingshot/ଗୁଲେଲ, sack/ବସ୍ତା, stick/ଲାଠି, axe/କୁରାଢ଼ୀ, pen, phone, book, bucket, umbrella) **MUST** be nested as a child inside that character's `hand` / `arm` `<g>` group so it moves strictly together with the hand with zero floating, detaching, or duplicating anywhere else in the scene.
+- **Auto Time-of-Day Graphics (Text-Triggered):**
+  - **Day (`ଦିନ`, `ସକାଳ`, `ଖରା`, `ସୂର୍ଯ୍ୟ`):** Sky `#6CC4EE → #B8E6FE`, glowing sun `#FDB813`, white clouds, lush green trees `#68B82E`, dirt road `#D6A86E`.
+  - **Evening/Sunset (`ସନ୍ଧ୍ୟା`, `ବେଳ ବୁଡ଼ିବା`, `ସୂର୍ଯ୍ୟାସ୍ତ`):** Warm gradient `#FF8C00 → #FFD700`, low setting sun, long shadows.
+  - **Night (`ରାତି`, `ଅନ୍ଧାର`, `ଚନ୍ଦ୍ର`, `ତାରା`):** Deep navy `#0F1B33 → #1E3254`, glowing moon `#FDE68A`, twinkling stars, dark trees `#162A22`, floating fireflies.
+  - **Window View (`ଘର ଭିତରେ`, `ରୁମ୍`):** 4-pane wooden window reflects the active Day/Night state.
+- **Auto 2D Animals & Silhouettes (Text-Triggered):** Farm animals (cow, goat, sheep, horse, donkey, dog, cat, hen, duck, pigeon, mouse, rabbit, bee, fish, frog, tortoise) & Jungle animals (lion, tiger, elephant, giraffe, monkey, zebra, bear, panda, deer, wolf, gorilla, hippo, rhino, hyena, boar, leopard, owl, crocodile). Use clean flat-vector style for Panchatantra/moral scenes, or solid black silhouettes (`#000000`) for mystery/night scenes.
+- **Auto 15 Backgrounds (Text-Triggered):** (1) Village street & houses, (2) Farmland/fields, (3) Banyan tree platform (`chabutara`), (4) Riverside hut, (5) Deep jungle clearing, (6) Blue sky & clouds, (7) Snowy mountains & sunrise meadow, (8) Moonlit night mountains, (9) Moonlit grassy forest night, (10) Dark misty mystery forest, (11) Red-roof village house, (12) Ancient tower & adventure valley, (13) Volcano/lava, (14) Desert/cactus, (15) Simple teal sky & rolling hills.
+- **Pacing:** Cut on voice pauses; `10–14` cuts per `60 s` (every `4–6 s`); every scene has motion (`Math.sin(f/8)*2` bounce, `blinkAt(f)`, spring pops, slow Ken Burns zoom `1.0 → 1.08`, torn-paper wipe with `paper_tear` SFX).
+- **Mouths:** List a speaker's time windows in `SPEAK` (`{shambhu:[[s,e]], ...}`); `mouthOpen(who, t)` checks voice loudness from `rms.json` so the mouth moves only when sound is present.
+- **Captions (Word-by-Word Yellow Karaoke Highlight):** `CAPS` entries `{s, e, t, who?}`; `{word}` = red key word (`#C8451E`), `\n` = line break (max 2 lines, ≈26 chars per line). Sync each spoken Odia word to `rms.json` / SRT timings and sweep a glowing yellow highlighter box (`#F2C94C`, `borderRadius: 6`, `padding: '2px 6px'`, quick spring `scale: 1.0 → 1.05`) across the active word on the white torn-paper strip (`#F6EFE8`).
+- **Scene tags:** `SCENE_TAGS` `{s, e, tag}`: `1–3` Odia words inside a yellow torn-paper chip with a red circle `PART` badge (`Noto Sans Oriya`).
+- **SFX:** `SFX` entries `[file, second, volume]` (`paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`).
 
-### ହାତରେ ଧରିଥିବା ଜିନିଷର ନିୟମ (Strict Hand-Prop Locking)
-- ଚରିତ୍ର ହାତରେ ଥିବା ଯେକୌଣସି ଜିନିଷ (ଗୁଲେଲ, ବସ୍ତା, ଲାଠି, କୁରାଢ଼ୀ, କଲମ, ବହି, ଫୋନ୍, ବାଲଟି, ଛତା) କୁ ସବୁବେଳେ ଚରିତ୍ରର ହାତ (`hand` / `arm` `<g>` ଗ୍ରୁପ୍) ଭିତରେ ହିଁ ପ୍ୟାରେଣ୍ଟ୍ କରି ରଖ। ଏହା ହାତରେ ହିଁ ସ୍ଥିର ହୋଇ ଲାଗି ରହିବ, ଅଲଗା ହେବ ନାହିଁ କିମ୍ବା ଡୁପ୍ଲିକେଟ୍ ହେବ ନାହିଁ।
+## Look and brand
+Cream `#E6DDCB`, beige `#DDCFB7`, ink `#2B1D14`, accent red `#C8451E`, highlight yellow `#F2C94C`, caption card `#F6EFE8`, night `#0F1B33`, navy `#22284A`, outline `#2A1A12`. Font: `Noto Sans Oriya` (`600`/`700`). Use Odia numerals (`୦-୯`). Check that Odia conjuncts (`ପ୍ରସ୍ତୁତ`, `ଶିକ୍ଷା`, `ସମ୍ପର୍କ`, `ସ୍ୱପ୍ନ`, `ସବ୍‌ସ୍କ୍ରାଇବ୍`, `ଶିକାରୀଟି`, `କଣ୍ଟାବୁଦା`) render correctly in the stills. Sound is procedural only (`pad` + SFX); no copyrighted music.
 
-### ହଳଦିଆ ୱାର୍ଡ-ବାଇ-ୱାର୍ଡ କ୍ୟାପ୍ସନ୍ ହାଇଲାଇଟ୍ (Karaoke-Style)
-- `src/rms.json` ଓ `SRT` ଟାଇମିଂ ମ୍ୟାଚ୍ କରି ସକ୍ରିୟ ଶବ୍ଦ ଉପରେ ଉଜ୍ଜ୍ୱଳ **ହଳଦିଆ ହାଇଲାଇଟ୍ ବକ୍ସ (`#F2C94C`)** ଓ ସାମାନ୍ୟ ଜୁମ୍ (`scale: 1.0 → 1.05`) ଚଲାଅ।
-- ଧଳା ଛିଣ୍ଡା-କାଗଜ ପଟି (`#F6EFE8`) ଉପରେ କଳା ଅକ୍ଷର (`#2B1D14`) ଓ ମୁଖ୍ୟ ଶବ୍ଦ (`{word}`) ଲାଲ୍ ରଙ୍ଗ (`#C8451E`) ରଖ।
+## Content rules
+Build only what the SRT says. Do not add politics, hatred, shaming of real people, or medical/financial advice presented as fact; handle sensitive topics gently. Do not copy another page's characters, scenes or designs. Never promise income or reach.
 
----
-
-## ମୋଡ୍ ୨: 2D କ୍ୟାରେକ୍ଟର୍ ଫଟୋ → Image-to-Video ପ୍ରମ୍ପ୍ଟ (English)
-- **ବେସ୍ ଷ୍ଟାଇଲ୍:** `2D Indian cartoon animation, clean flat-vector layered style with no white border or sticker outline around characters, crisp dark outlines, soft natural drop shadow, 9:16 vertical aspect ratio, 30fps, no text.`
-- **ପ୍ରପ୍ ଲକିଂ:** `The [OBJECT_NAME] held in the character's hand stays firmly and naturally gripped inside the hand throughout the entire animation, moving strictly together with the hand with no floating, detaching, morphing, or duplicating.`
-- **କ୍ୟାପ୍ସନ୍:** `dynamic torn-paper Odia subtitle strip at bottom with a glowing yellow highlighter sweep syncing word-by-word across spoken text, clean bold Noto Sans Oriya typography.`
-
----
-
-## ଅଟୋ ଦିନ/ରାତି, ପଶୁ-ପକ୍ଷୀ ଓ ୧୫ଟି ବ୍ୟାକଗ୍ରାଉଣ୍ଡ୍ (Text-Triggered)
-- **ଦିନ (`ଦିନ`, `ସକାଳ`, `ଖରା`):** ନୀଳ ଆକାଶ, ହଳଦିଆ ସୂର୍ଯ୍ୟ, ଧଳା ମେଘ, ସବୁଜ ଗଛ।
-- **ସନ୍ଧ୍ୟା (`ସନ୍ଧ୍ୟା`, `ସୂର୍ଯ୍ୟାସ୍ତ`):** କମଳା-ହଳଦିଆ ଆକାଶ, ଅସ୍ତଗାମୀ ସୂର୍ଯ୍ୟ, ଲମ୍ବା ଛାଇ।
-- **ରାତି (`ରାତି`, `ଅନ୍ଧାର`, `ଚନ୍ଦ୍ର`, `ତାରା`):** ଗାଢ଼ ନୀଳ ଆକାଶ, ଚନ୍ଦ୍ର, ତାରା, ଜୁଳୁଜୁଳିଆ ପୋକ।
-- **ଝରକା ଦୃଶ୍ୟ (`ଘର ଭିତରେ`, `ରୁମ୍`):** ଝରକା ଦେଇ ଦିନ ବା ରାତି ଦେଖାଯିବ।
-- **ପଶୁ-ପକ୍ଷୀ:** ଗାଁ ପଶୁ (ଗାଈ, ଛେଳି, କୁକୁଡ଼ା, କୁକୁର, ବିଲେଇ, ପାରା, ମୂଷା, ଠେକୁଆ, କଇଁଛ, ବେଙ୍ଗ) ଓ ଜଙ୍ଗଲ ପଶୁ (ସିଂହ, ବାଘ, ହାତୀ, ଜିରାଫ୍, ମାଙ୍କଡ଼, ଜେବ୍ରା, ଭାଲୁ, ହରିଣ, ପେଚା, କୁମ୍ଭୀର) + ରାତି/ରହସ୍ୟ ପାଇଁ କଳା ସିଲୋଏଟ୍।
-- **୧୫ଟି ବ୍ୟାକଗ୍ରାଉଣ୍ଡ୍:** (୧) ଗାଁ ଘର ଓ ରାସ୍ତା, (୨) ଚାଷ ଜମି, (୩) ବରଗଛ ଚାନ୍ଦିନୀ, (୪) ନଦୀ କୂଳ ଝୁମ୍ପୁଡ଼ି, (୫) ଘଞ୍ଚ ଜଙ୍ଗଲ, (୬) ନୀଳ ମେଘୁଆ ଆକାଶ, (୭) ବରଫ ପାହାଡ଼ ଓ ସୂର୍ଯ୍ୟୋଦୟ, (୮) ଜହ୍ନ ରାତି ପର୍ବତ, (୯) ଜହ୍ନ ରାତି ଗଛ ଓ ତାରା, (୧୦) ଅନ୍ଧାର କୁହୁଡ଼ିଆ ଜଙ୍ଗଲ, (୧୧) ଲାଲ୍ ଛାତ ଗାଁ ଘର, (୧୨) ପୁରୁଣା ଦୁର୍ଗ/ଟାୱାର୍, (୧୩) ଆଗ୍ନେୟଗିରି/ଲାଭା, (୧୪) ମରୁଭୂମି/କ୍ୟାକ୍ଟସ୍, (୧୫) ସାଧା ନୀଳ ଆକାଶ ଓ ସବୁଜ ପାହାଡ଼।
-
----
-
-## QA ନିୟମ
-- କୌଣସି କାହାଣୀ ଲେଖ ନାହିଁ।
-- ଓଡ଼ିଆ ଯୁକ୍ତାକ୍ଷର (`ପ୍ରସ୍ତୁତ`, `ଶିକ୍ଷା`, `ସମ୍ପର୍କ`, `ସ୍ୱପ୍ନ`, `ସବ୍‌ସ୍କ୍ରାଇବ୍`) ସଠିକ୍ ଦିଶୁଥିବା ଯାଞ୍ଚ କର।
-- `1080×1920`, `30 fps`, ଅଡିଓ ସମୟ = ଭିଡିଓ ସମୟ।
+## QA before sending
+Caption wording equals the SRT; conjuncts correct; yellow word-by-word highlight synced with voice; **zero white borders** on characters/props; **hand props firmly locked** inside the hand `<g>` group; tag chip big and not overlapped; nothing but the chrome in the top 115 / bottom 160 px zones; the last scene ends exactly at the end of the video; `1080×1920`, `30 fps`; audio length = video length.
