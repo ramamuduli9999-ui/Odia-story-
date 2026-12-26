@@ -1,0 +1,58 @@
+---
+name: odia-2d-video-builder
+description: Builds a 9:16 animated Odia story video (MP4) from the user's voice MP3/M4A and its SRT, with clean flat-vector characters (no white borders), strict hand-prop locking, word-by-word yellow karaoke captions, Day/Evening/Night transitions, and scene tags. Use when the user sends an MP3/M4A + SRT. It does not write stories.
+---
+
+# Odia 2D story video builder
+Turns a voice MP3/M4A + its SRT into a finished vertical video (1080×1920, 30 fps) for YouTube Shorts / Reels / Instagram, in a NamanRenders-inspired flat-vector story style: animated scenes with clean code-made characters (no white sticker borders), strict hand-prop locking, Odia caption cards with word-by-word yellow highlights and red key words, Day/Evening/Night background transitions, and a big scene tag. There is no built-in ending card; the video ends with the story's last scene.
+
+This skill only builds videos. It never writes stories or scripts. If the user sends only a topic or idea, reply (in Odia) that this skill needs the voice MP3/M4A and the SRT file, and ask for them.
+The user may be non-technical: reply in Odia, short and plain. Deliver the finished file with SendUserFile (or the platform's file tool).
+
+All code is bundled in this skill folder under `template/` (a ready Remotion project). `$SKILL` below means the directory that contains this `SKILL.md` (find it with `find / -name SKILL.md -path "*odia-2d-video-builder*" 2>/dev/null | head -1`, then take its directory).
+
+## Inputs
+1. Voice MP3/M4A (from ElevenLabs or user recording).
+2. SRT (the exact words of the voice). The SRT is the source of truth for caption wording; never show speech-to-text output. If the SRT is missing, ask for it.
+Optional from the user: their page/channel name (a small watermark pill at the top), `PART` badge (`PART 1`, `PART 2`), preferred characters or scene ideas, an ending line. If a page name is given, set `PAGE_NAME` in `src/brand.ts`; otherwise leave it empty (no watermark).
+
+## Procedure
+1. **Check the environment:** `node -v` (≥18), `ffmpeg -version`, `python3 -c "import numpy"` (else `pip install numpy --break-system-packages`), and a Chromium for Remotion: `ls /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell` or `which chromium chromium-browser google-chrome`; else `npx remotion browser ensure`. If no browser can run, tell the user plainly (in Odia) that this environment cannot render video and stop. `nproc` is the maximum `--concurrency`.
+2. **Create the project:** `mkdir -p ~/odiavideo && cd ~/odiavideo && cp -r "$SKILL"/template/. .` then `npm install`.
+3. **Fonts and sounds:** `npm i @fontsource/noto-sans-oriya`; `mkdir -p public/fonts` and copy `noto-sans-oriya-oriya-600-normal.woff2` and `noto-sans-oriya-oriya-700-normal.woff2` from `node_modules/@fontsource/*/files/` into `public/fonts/`. Run `node gen-sfx.mjs` (writes `public/sfx/*.wav`: `paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`; the ambient pad is 66 s: for a video longer than 66 s raise `const dur=66` first). Convert M4A to MP3 if needed (`ffmpeg -y -i input.m4a public/voice.mp3`) or copy the voice to `public/voice.mp3`. Run `python3 tools/make_rms.py public/voice.mp3 src/rms.json`.
+4. **Timing:** `ffmpeg -i public/voice.mp3 -af silencedetect=noise=-35dB:d=0.12 -f null - 2>&1 | grep silence_`. SRT blocks split sentences in the middle, so take real boundaries from the pauses: a silence ≥ 0.4 s is a sentence/comma boundary; a caption ends at `silence_start` and the next one starts at `silence_end`. `TOTAL = voice duration + 1.5 s` (round up); the last scene must end at `TOTAL`.
+5. **Plan and write the two story files** (everything else is shared and normally unchanged):
+   - `src/data.ts`: `TOTAL`, `CAPS` (captions), `SPEAK` (who speaks when), `SCENE_TAGS`, `PART_BADGE`, `SFX`. Replace the example template contents completely.
+   - `src/scenes.tsx`: one component per scene and the `SCENES` list. Copy and adapt; do not keep unrelated ones.
+   From the SRT, split the narration into scenes (a new scene at each change of place, time, speaker or idea, cutting inside voice pauses every 4–5 seconds), decide the characters, and make each scene show what the sentence says. End on the story's final lesson/outcome scene and hold it ~1.5 s after the voice ends.
+6. **Verify before rendering:** `npx tsc --noEmit`; then `npx remotion still src/index.ts StoryVideo out/f_<n>.png --frame <n> --browser-executable=<browser>` for one frame in every scene and caption; tile the stills into one contact sheet (PIL) and LOOK at it. Fix overlaps (tag chip vs content, content vs caption zone, text overflow, wrong key-word colour, white borders, or detached props). Never render blind.
+7. **Render:** `nohup npx remotion render src/index.ts StoryVideo out/reel.mp4 --codec h264 --crf 20 --overwrite --concurrency <nproc, max 2> --browser-executable=<browser> > out/render.log 2>&1 &` then poll `tail -c 200 out/render.log` until `"Encoded N/N"` (~5 min per 60 s on 2 cores). Do not end your turn while it runs.
+8. **Deliver:** `ffmpeg -y -i out/reel.mp4 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -movflags +faststart tmp.mp4 && ffmpeg -y -i tmp.mp4 -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -movflags +faststart final.mp4`. `ffprobe` must show `1080×1920`, `duration = TOTAL`, `30 fps`; look at 3-4 frames of the final file. Send `final.mp4` with one line on what is imperfect and one suggested next step.
+
+## Writing scenes (kit cheat-sheet, all in `src/kit.tsx`)
+- Design space is `540×960` (rendered ×2). `<Stage dur={dur} bg?>` wraps a scene; its children MUST be SVG elements (`Stage` adds the `<svg>`; forgetting this renders blank scenes). The optional page-name pill, scene tag chip, captions, vignette and grain come from Overlay automatically.
+- Keep scene content between `y≈115` and `y≈720` (tag chip is at the top, captions at the bottom `≈ y 730-800`).
+- **Clean characters (No White Border):** Do NOT add white die-cut sticker borders (`stroke="#FFFDF9"`) around characters, animals, trees, or props. Use only clean dark outlines (`#2A1A12`) and soft drop shadows (`feDropShadow`).
+- **Strict hand-prop locking:** Any prop held by a character (slingshot, sack, stick, axe, pen, book, phone, bucket, umbrella) MUST be placed inside the character's `hand`/`arm` `<g>` group so it moves together with the hand. Never detach or duplicate held props.
+- A scene is `({t0, dur}) => ...`; `const {f, t, lf} = useT(t0)` gives local frame `f`, absolute seconds `t`, and `lf(sec)` = local frame of an absolute second (use `sp(lf(sec))` for springs).
+- People: `<Person x y s flip pose='sit'|'stand' {...CHAR} blink={blinkAt(f)} mouth={mouthOpen('char', t)} smile sad arm='raise' hand elbow glasses mustache lungi long />`. Invent consistent character presets (`skin`, `ear`, `shirt`, `pants`, `hair`) and keep them identical across scenes. `<Mini x y s color flip bob />` faceless crowd figure. `<Bubble x y text delay w tail dark />` speech bubble.
+- **Text-triggered backgrounds & lighting:**
+  - Day (`ଦିନ`, `ସକାଳ`, `ଖରା`, `ସୂର୍ଯ୍ୟ`): Blue sky (`#6CC4EE`), yellow sun (`#FDB813`), white clouds, green trees.
+  - Evening (`ସନ୍ଧ୍ୟା`, `ବେଳ ବୁଡ଼ିବା`, `ଗୋଧୂଳି`, `ସୂର୍ଯ୍ୟାସ୍ତ`): Orange-to-yellow sky (`#FF8C00` to `#FFD700`), setting sun, long shadows.
+  - Night (`ରାତି`, `ଅନ୍ଧାର`, `ମଧ୍ୟରାତ୍ରି`, `ଚନ୍ଦ୍ର`, `ତାରା`): Deep navy sky (`#0F1B33`), moon, twinkling stars, dark silhouettes, fireflies.
+  - Window view (`ଘର ଭିତରେ`, `ରୁମ୍`): Indoor wooden window showing Day or Night to match the active trigger.
+  - 15 Background presets: Village street, farmland, banyan tree platform, riverside hut, deep jungle, blue sky & clouds, snowy mountains sunrise, moonlit night mountains, moonlit grassy forest, dark misty mystery forest, red-roof village house, ancient tower valley, volcano/lava, desert/cactus, simple teal sky & hills.
+- Pacing: cut on voice pauses; every 4–5 seconds (10–14 cuts per 60 s); every scene has subtle motion (paper-puppet bounce `Math.sin(f/8)*2`, blink, spring pops, Ken Burns zoom `1.0 → 1.08`, 2.5D parallax, torn-paper wipe with `paper_tear` SFX).
+- Mouths: list a speaker's time windows in `SPEAK`; `mouthOpen(who, t)` also checks voice loudness from `rms.json`.
+- **Word-by-word yellow karaoke captions:** `CAPS` entries `{s, e, t, who?}`; `{word}` = red key word (`#C8451E`), `\n` = line break (max 2 lines), on white torn-paper strip (`#F6EFE8`). Sync the active spoken word with `src/rms.json` and highlight it with a yellow box (`#F2C94C`) and subtle pop (`scale: 1.0 → 1.05`). Use Odia numerals (`୦-୯`).
+- Scene tags: `SCENE_TAGS` `{s,e,tag}`: 1-3 Odia words, shown in a large chip (27 px, red border). Never shrink it.
+- SFX: `SFX` entries `[file, second, volume]` (`tick`, `pop`, `stamp`, `paper_tear`, `whoosh`, `pad`).
+
+## Look and brand
+Cream `#E6DDCB`, beige `#DDCFB7`, ink `#2B1D14`, accent red `#C8451E`, highlight yellow `#F2C94C`, caption card `#F6EFE8`, night `#1C1917`, navy `#22284A`, maroon `#3B1B22`, teal `#2C483B`, outline `#2A1A12`. Font: `Noto Sans Oriya` 600/700. Check that Odia conjuncts (`ପ୍ରସ୍ତୁତ`, `ଶିକ୍ଷା`, `ସମ୍ପର୍କ`, `ସ୍ୱପ୍ନ`, `ସବ୍‌ସ୍କ୍ରାଇବ୍`) render correctly in the stills. Sound is procedural only (`pad` + SFX); no copyrighted music.
+
+## Content rules
+Build only what the SRT says. Do not add politics, hatred, shaming of real people, or medical/financial advice presented as fact; handle sensitive topics gently. Do not copy another page's characters, scenes or designs. Never promise income or reach.
+
+## QA before sending
+Caption wording equals the SRT; Odia conjuncts correct; no white sticker borders; held props locked to hands; yellow word-by-word highlight synced; tag chip big and not overlapped; nothing but the chrome in the top 115 / bottom 160 px zones; the last scene ends exactly at the end of the video; `1080×1920`, `30 fps`; audio length = video length.
