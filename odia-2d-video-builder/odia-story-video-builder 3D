@@ -1,0 +1,74 @@
+---
+name: odia-story-video-builder
+description: Builds a 9:16 Cinema 3D animated Odia story video (MP4) from the user's voice MP3/M4A and its SRT, with 3D characters (Three.js/GLB or AI 3D clips, no white border, strict RightHand bone prop locking), volumetric lighting, black caption text with synced word-by-word red highlight, and scene tags. Use when the user sends an MP3/M4A + SRT. It does not write stories.
+---
+
+# Odia story video builder (Cinema 3D)
+Turns a voice MP3/M4A + its SRT into a finished vertical **Cinema 3D** video (`1080×1920`, `30 fps`) for YouTube Shorts / Reels / Facebook: stylized 3D anime/cinema scenes with volumetric moonlight/sunlight, drifting mist, dynamic 3D camera push-in, **no white sticker borders**, **strict hand-bone prop locking**, **torn-paper Odia caption cards with black text (`#111111`) and synced word-by-word red highlight (`#D62828` / `#C8451E`)**, and a big top scene tag with a `PART` badge. There is no built-in ending card; the video ends with the story's last scene.
+
+This skill only builds videos. It never writes stories or scripts. If the user sends only a topic or idea, reply (in Odia) that this skill needs the voice MP3/M4A and the SRT file, and ask for them.
+The user may be non-technical: reply in simple Odia, short and plain. Deliver the finished file with `SendUserFile` (or the platform's file tool).
+
+All code is bundled in this skill folder under `template/` (a ready Remotion + Three.js 3D project). `$SKILL` below means the directory that contains this `SKILL.md`.
+
+## Inputs
+1. Voice **MP3 or M4A** (from ElevenLabs).
+2. **SRT** (the exact words of the voice in Odia). The SRT is the source of truth for caption wording; never show speech-to-text output. If the SRT is missing, ask for it.
+3. Optional from the user: their page/channel name (a small watermark pill at the top), `PART` badge number (e.g., `PART 1`, `PART 2`), preferred 3D characters/models or AI 3D clip folder (`public/clips/`), an ending line. If a page name is given, set `PAGE_NAME` in `src/brand.ts`; otherwise leave it empty (no watermark).
+
+## Procedure
+1. **Check the environment:** `node -v` (≥18), `ffmpeg -version`, `python3 -c "import numpy"` (else `pip install numpy --break-system-packages`), and a Chromium for Remotion with WebGL enabled: `ls /opt/pw-browsers/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell` or `which chromium chromium-browser google-chrome`; else `npx remotion browser ensure`. `nproc` is the maximum `--concurrency`.
+2. **Create the project & 3D packages:** `mkdir -p ~/odiavideo && cd ~/odiavideo && cp -r "$SKILL"/template/. . && npm install && npm i three @react-three/fiber @react-three/drei @remotion/three @types/three`.
+3. **Fonts and sounds:** `npm i @fontsource/noto-sans-oriya`; `mkdir -p public/fonts` and copy `noto-sans-oriya-oriya-600-normal.woff2` and `noto-sans-oriya-oriya-700-normal.woff2` into `public/fonts/`. Run `node gen-sfx.mjs` (`public/sfx/*.wav`: `paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`; raise `const dur=66` for longer videos). Convert M4A to MP3 if needed (`ffmpeg -y -i input.m4a public/voice.mp3`), else copy to `public/voice.mp3`. Run `python3 tools/make_rms.py public/voice.mp3 src/rms.json`.
+4. **Timing:** `ffmpeg -i public/voice.mp3 -af silencedetect=noise=-35dB:d=0.12 -f null - 2>&1 | grep silence_`. Take real boundaries from pauses ≥ `0.4 s`: a caption ends at `silence_start` and the next starts at `silence_end`. `TOTAL = voice duration + 1.5 s` (round up); the last scene must end at `TOTAL`.
+5. **Plan and write the two story files:**
+   - `src/data.ts`: `TOTAL`, `CAPS`, `SPEAK`, `SCENE_TAGS`, `PART_BADGE`, `SFX`. Replace template examples completely.
+   - `src/scenes.tsx`: one **Cinema 3D** scene component per SRT beat (cutting every **4–6 seconds** inside voice pauses) using either **Mode A (Three.js `<ThreeCanvas>` + `.glb` models)** or **Mode B (AI 3D `<OffthreadVideo>` clips from `public/clips/scene*.mp4`)**. Hold the final scene `~1.5 s` after the voice ends.
+6. **Verify before rendering:** `npx tsc --noEmit`; render sample stills (`npx remotion still src/index.ts StoryVideo out/f_<n>.png --frame <n> --browser-executable=<browser>`) for every scene and caption; tile into a contact sheet and inspect for overlaps, lighting exposure, Odia conjuncts, missing/clipped SRT lines, **any white border**, or **detached 3D hand props**.
+7. **Render:** `nohup npx remotion render src/index.ts StoryVideo out/reel.mp4 --codec h264 --crf 20 --overwrite --concurrency <nproc, max 2> --browser-executable=<browser> > out/render.log 2>&1 &` then poll `tail -c 200 out/render.log` until `"Encoded N/N"`.
+8. **Deliver:** `ffmpeg -y -i out/reel.mp4 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -movflags +faststart tmp.mp4 && ffmpeg -y -i tmp.mp4 -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -movflags +faststart final.mp4`. `ffprobe` must show `1080×1920`, `duration = TOTAL`, `30 fps`. Send `final.mp4` with one short Odia line on what is imperfect and one next step.
+
+## Writing Cinema 3D Scenes (`src/kit.tsx`)
+- **Design space:** `540×960` (rendered ×2 to `1080×1920`). `<Stage dur={dur}>` wraps either a `<ThreeCanvas width={540} height={960}>` (Mode A) or an `<OffthreadVideo>` container (Mode B). `<Overlay>` renders `PAGE_NAME`, yellow scene tag chip + red `PART` badge, torn-paper captions, vignette, and film grain on top automatically.
+- Keep main 3D subject framed between `y≈115` and `y≈720` (clear of top tag chip and bottom captions `y 730–800`).
+- **Clean Cinema 3D Rule (NO White Border):** Zero die-cut sticker outlines (`stroke="#FFFDF9"`). Use soft contact shadows, ambient occlusion, depth-of-field fog, and cinematic rim lighting.
+- **3D Characters & Hand-Bone Prop Locking:** Load stylized 3D `.glb` avatars (`public/models/`) via `useGLTF()` with consistent Indian/Odisha attire (`SHAMBHU`, `RAGHU`, `FARMER`, `OLD_MAN`, `WOMAN`, `SADHU`, `SETH`, `POLICE`, `HUNTER`). Attach held props (`torch`, `slingshot`, `sack`, `stick`, `axe`, `book`, `umbrella`, `coal_sack`) strictly as children of the character's `RightHand` / `LeftHand` bone so props never float or detach.
+- **Cinema 3D Camera & Motion:** Use `useCurrentFrame()` to animate smooth 3D camera push-in (`z` dolly), gentle orbit/pan, character breathing/walk cycle, cloth sway, blinking, `mouthOpen(who, t)` lip-sync from `rms.json`, and brief micro-shake on horror/impact beats.
+- **Auto Time-of-Day 3D Lighting (Text-Triggered):**
+  - **Day (`ଦିନ`, `ସକାଳ`, `ଖରା`):** Bright sky dome `#6CC4EE → #B8E6FE`, warm directional sunlight `#FDB813`, soft volumetric rays, lush green foliage.
+  - **Evening/Sunset (`ସନ୍ଧ୍ୟା`, `ସୂର୍ଯ୍ୟାସ୍ତ`):** Golden-amber `#FF8C00 → #FFD700` low directional light, long dramatic shadows.
+  - **Night (`ରାତି`, `ଅନ୍ଧାର`, `ଚନ୍ଦ୍ର`):** Deep navy `#0F1B33 → #1E3254`, cool moonlight `#FDE68A`, exponential mist fog, flickering warm `pointLight` for torches/chulha embers, floating fireflies.
+- **Cinema 3D Environments & Animals:** Odisha thatched huts, mud courtyard, brick well cross-section, banyan `chabutara`, riverside ghat, misty jungle, ancient tower, temple shrine, tea stall, village dirt road, plus 3D/silhouette farm & jungle animals (`cow`, `goat`, `dog`, `tiger`, `elephant`, `peacock`, `owl`, etc.).
+- **Captions & Scene Tags:** Keep base caption text `#111111` on white torn-paper strip (`#F6EFE8`), synced word-by-word red highlight (`#D62828` / `#C8451E`, `scale: 1.0 → 1.05`) using `rms.json` / SRT. Top yellow torn-paper `SCENE_TAGS` chip (`1–3` Odia words) + centered red circle `PART` badge (`Noto Sans Oriya` bold).
+- **SFX:** `[file, second, volume]` (`paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`).
+
+## Look and Brand
+Cream `#E6DDCB`, beige `#DDCFB7`, ink `#2B1D14`, caption text `#111111`, accent/highlight red `#D62828` / `#C8451E`, caption card `#F6EFE8`, night `#0F1B33`, navy `#22284A`. Font: `Noto Sans Oriya` (`600`/`700`), Odia numerals (`୦-୯`). Verify Odia conjuncts (`ପ୍ରସ୍ତୁତ`, `ଶିକ୍ଷା`, `ସମ୍ପର୍କ`, `ସ୍ୱପ୍ନ`, `ସବ୍‌ସ୍କ୍ରାଇବ୍`, `ଶିକାରୀଟି`, `କଣ୍ଟାବୁଦା`) in stills.
+
+## Content Rules
+Build only what the SRT says. No politics, hatred, shaming of real people, or medical/financial advice presented as fact. Do not copy other creators' assets. Never promise income or reach.
+
+## QA Before Sending
+- Caption wording matches `input.srt` with zero missing/clipped lines or empty gaps inside narration.
+- Odia conjuncts clean; **black base text `#111111` with synced word-by-word red highlight `#D62828`**.
+- **Zero white/yellow sticker borders**; **3D hand props locked to `RightHand` bone** (zero floating).
+- Tag chip big and un-overlapped; top `115 px` / bottom `160 px` clear except chrome.
+- Last scene ends at `TOTAL` (~1.5 s hold after voice); `ffprobe` confirms `1080×1920`, `30 fps`, audio length = video length.
+
+---
+
+## Added: Cinema 3D India Style Project Structure
+```text
+odia-3d-cinema-video-builder/
+├── SKILL.md
+├── .github/workflows/main.yml
+├── input/ (voice.mp3|m4a, input.srt, story.txt|json)
+├── output/ (final.mp4, voice.mp3, input.srt, story.json)
+└── template/
+    ├── package.json, tsconfig.json, gen-sfx.mjs
+    ├── tools/make_rms.py
+    ├── public/
+    │   ├── voice.mp3, fonts/, sfx/
+    │   ├── models/ (characters/*.glb, animals/*.glb, props/*.glb)
+    │   └── clips/ (optional AI 3D scene1.mp4, scene2.mp4, ...)
+    └── src/ (index.ts, Root.tsx, Video.tsx, brand.ts, theme.ts, rms.json, kit.tsx, figures.tsx, chrome.tsx, data.ts, scenes.tsx)
