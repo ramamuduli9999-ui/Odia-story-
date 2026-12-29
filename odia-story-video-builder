@@ -1,0 +1,47 @@
+---
+name: odia-story-video-builder
+description: Builds a pure 2D animated 9:16 (1080x1920, 30 fps) Odia story video (MP4) from voice.mp3/m4a and input.srt using the bhul-bill-video-builder Remotion template, with actively moving flat-vector characters, no white or yellow borders, strict hand-prop locking, black base caption text with synced word-by-word red highlight, procedural SFX, and GitHub Actions automation. Never writes stories.
+---
+
+# Odia Story Video Builder (Full Detailed Skill)
+
+Turns **voice.mp3 / voice.m4a + exact input.srt** into a finished vertical **9:16 (1080×1920, 30 fps)** pure **2D** Odia story video for YouTube Shorts, Reels, and Facebook.
+
+- **Strict Scope:** Builds videos only from provided audio + SRT. Never writes stories or scripts. If audio or SRT is missing, ask for them in simple Odia.
+- **Caption Truth:** `input.srt` is the sole source of truth for caption words. Never show speech-to-text guesses.
+- **No Outro Card:** Do not add any receipt, bill, or ending card; end on the story's final scene and hold `~1.5 s` after the voice finishes.
+
+## Inputs
+1. **Voice Audio:** `public/voice.mp3` (or `voice.m4a` converted to MP3 via FFmpeg).
+2. **Subtitles:** `input.srt` (exact spoken Odia text and timings).
+3. **Optional Overrides:** `PAGE_NAME` in `src/brand.ts` (leave empty if no watermark pill is requested), `PART_BADGE` (e.g., `PART 1`, `PART 2`), preferred characters/animals/backgrounds, or an ending moral line.
+
+## Environment & Setup Procedure
+1. **Environment Check:** Verify `node -v` (≥18), `ffmpeg -version`, `python3 -c "import numpy"` (or install `numpy`), and Chromium for Remotion (`ls /opt/pw-browsers/...` or `which chromium chromium-browser google-chrome` or `npx remotion browser ensure`). If no browser can run, stop and explain plainly in Odia.
+2. **Project Copy:** Copy `bhul-bill-video-builder/template/` into `~/odiavideo` and run `npm install`.
+3. **Fonts & SFX:** Install `@fontsource/noto-sans-oriya`, copy `noto-sans-oriya-oriya-600-normal.woff2` and `noto-sans-oriya-oriya-700-normal.woff2` into `public/fonts/`, run `node gen-sfx.mjs` (`public/sfx/*.wav`: `paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`; raise `dur` above 66 s for longer videos and fade out `pad.wav` near the end).
+4. **Lip-Sync RMS:** Convert M4A to MP3 if needed, then run `python3 tools/make_rms.py public/voice.mp3 src/rms.json`.
+5. **Pause-Based Timing:** Run `ffmpeg -i public/voice.mp3 -af silencedetect=noise=-35dB:d=0.12 -f null - 2>&1 | grep silence_`. Treat silences ≥ `0.4 s` as sentence/comma boundaries. Set `TOTAL = ceil(voice_duration + 1.5)`; the final scene must end at `TOTAL`.
+
+## Template File Responsibilities (`template/`)
+- `src/index.ts`, `src/Root.tsx`, `src/Video.tsx`: Remotion entry and `1080×1920` (`540×960` ×2, `30 fps`) composition.
+- `src/brand.ts` & `src/theme.ts`: Brand constants, palette, and **Noto Sans Oriya** typography.
+- `src/data.ts`: Replace example data completely (`TOTAL`, `CAPS`, `SPEAK`, `SCENE_TAGS`, `PART_BADGE`, `SFX`, plus story mood/asset refs).
+- `src/scenes.tsx`: Per-scene SVG components and `SCENES` list (cut on voice pauses every `4–6 s`, ~`10–14` cuts per `60 s`).
+- `src/kit.tsx`, `src/figures.tsx`, `src/chrome.tsx`: Stage wrapper (`<Stage dur={dur} bg?>` with SVG children), characters, hand-prop locking, overlays, and captions.
+- `tools/make_rms.py` & `gen-sfx.mjs`: Loudness extraction and procedural audio generation.
+
+## Pure 2D Visual, Motion & Caption Rules
+- **Pure 2D Only:** Flat vector / paper-cutout style only. No 3D shaders, depth meshes, perspective extrusions, or 3D camera orbits.
+- **No White or Yellow Borders:** Never draw white sticker outlines (`#FFFDF9`) or yellow borders around characters, props, trees, or captions. Use `#2A1A12` outlines and soft drop shadows (`feDropShadow`).
+- **Active Character Movement:** Never leave characters frozen. Animate `x` walk/run, stride bounce (`Math.abs(Math.sin(f/5))*4`), `flip` turns, arm/hand gestures, cloth sway, `blinkAt(f)`, head nods, and `mouthOpen(who, t)` lip-sync from `SPEAK` + `rms.json`.
+- **Strict Hand-Prop Locking:** Every held prop (`ଗୁଲେଲ`, `ବସ୍ତା`, `ଲାଠି`, `କୁରାଢ଼ୀ`, `pen`, `phone`, `book`, `bucket`, `umbrella`) must be nested inside the character's `hand` / `arm` `<g>` group.
+- **Captions (Black Base + Red Sweep):** Render exact `input.srt` Odia text in **black (`#111111`)** on torn-paper cards (`#F6EFE8`) and sweep a **red highlight (`#D62828` / `#C8451E`)** word-by-word in sync with the voice.
+- **Time-of-Day & 15 Backgrounds:** Auto-trigger Day (`ଦିନ`, `ସକାଳ`, `ଖରା`, `ସୂର୍ଯ୍ୟ`), Sunset (`ସନ୍ଧ୍ୟା`, `ସୂର୍ଯ୍ୟାସ୍ତ`), Night (`ରାତି`, `ଅନ୍ଧାର`, `ଚନ୍ଦ୍ର`, `ତାରା`), Window View (`ଘର ଭିତରେ`, `ରୁମ୍`), 2D farm/jungle animals or black silhouettes, and the 15 village/forest/mountain/mystery backgrounds.
+- **Safe Zones:** Keep primary action inside `y ≈ 115–720`; reserve top for scene tag + `PART` badge and bottom (`y ≈ 730–800`) for captions.
+
+## Pre-Render QA, Render & Delivery
+1. Run `npx tsc --noEmit`.
+2. Render sample stills (`npx remotion still`) across every scene and caption; inspect a contact sheet for overlaps, Odia conjuncts (`ପ୍ରସ୍ତୁତ`, `ଶିକ୍ଷା`, `ସମ୍ପର୍କ`, `ସ୍ୱପ୍ନ`, `ଶିକାରୀଟି`, `କଣ୍ଟାବୁଦା`), borders, prop lock, and active motion.
+3. Render `out/reel.mp4` (`h264`, `crf 20`, `--concurrency` ≤ 2) and poll `out/render.log` until complete.
+4. Finalize with FFmpeg (`yuv420p`, `+faststart`, `loudnorm=I=-16:TP=-1.5:LRA=11`, `aac 160k`) to `output/final.mp4`. Verify `ffprobe` shows `1080×1920`, `30 fps`, and matching audio/video duration; upload `output/final.mp4`, `output/voice.mp3`, `output/input.srt`, and `output/story.json` as artifacts.
