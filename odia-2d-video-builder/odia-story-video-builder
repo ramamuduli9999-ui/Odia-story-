@@ -1,10 +1,10 @@
 ---
 name: odia-story-video-builder
-description: Builds a pure 2D animated 9:16 Odia story video (MP4) from the user's voice MP3/M4A and its SRT, with actively moving 2D flat-vector characters (walk, run, turn, arm/hand motion, blinking, lip-sync, no white border, strict hand-prop locking), synced word-by-word red highlight captions over black text, scene tags, and all mapped 2D character/animal/silhouette/background plates. Use when the user sends an MP3/M4A + SRT. It does not write stories.
+description: Builds a 9:16 pure 2D animated Odia story video (MP4) from the user's voice MP3/M4A and its SRT, with actively moving code-made flat vector characters (walk, run, turn, arm/hand motion, blinking, lip-sync, no white border, strict hand-prop locking), synced word-by-word red highlight captions over black text, scene tags, and all mapped 2D character/animal/silhouette/background plates. Use when the user sends an MP3/M4A + SRT. It does not write stories.
 ---
 
 # Odia story video builder
-Turns a voice MP3/M4A + its SRT into a finished pure **2D** vertical video (`1080×1920`, `30 fps`) for YouTube Shorts / Reels / Facebook, in a clean flat-vector / paper-cutout Odia story style (`NamanRenders` & `2d king`): actively moving 2D characters (walking, running, turning, arm/hand gestures, breathing, blinking, lip-sync), **no 3D rendering**, **no white sticker borders**, **strict hand-prop locking**, **torn-paper Odia caption cards with black text (`#111111`) and word-by-word red highlight (`#D62828` / `#C8451E`)**, and a big top scene tag with a `PART` badge. There is no built-in ending card; the video ends with the story's last scene.
+Turns a voice MP3/M4A + its SRT into a finished pure **2D** vertical video (`1080×1920`, `30 fps`) for YouTube Shorts / Reels / Facebook, in a clean flat-vector / paper-cutout Odia story style (`NamanRenders` & `2d king`): animated scenes with actively moving 2D code-made characters (walking, running, turning, arm/hand gestures, breathing, blinking, lip-sync), **no 3D rendering**, **no white sticker borders**, **strict hand-prop locking**, **torn-paper Odia caption cards with black base text (`#111111`) and word-by-word red highlight (`#D62828` / `#C8451E`)**, and a big top scene tag with a `PART` badge. There is no built-in ending card; the video ends with the story's last scene.
 
 This skill only builds videos. It never writes stories or scripts. If the user sends only a topic or idea, reply (in Odia) that this skill needs the voice MP3/M4A and the SRT file, and ask for them.
 The user may be non-technical: reply in simple Odia, short and plain. Deliver the finished file with `SendUserFile` (or the platform's file tool).
@@ -12,7 +12,7 @@ The user may be non-technical: reply in simple Odia, short and plain. Deliver th
 All code is bundled in this skill folder under `template/` (a ready Remotion project). `$SKILL` below means the directory that contains this `SKILL.md` (find it with `find / -name SKILL.md -path "*odia-story-video-builder*" 2>/dev/null | head -1`, then take its directory).
 
 ## Inputs
-1. Voice **MP3 or M4A** (from ElevenLabs).
+1. Voice **MP3 or M4A** (from ElevenLabs or `edge-tts`).
 2. **SRT** (the exact words of the voice in Odia). The SRT is the source of truth for caption wording; never show speech-to-text output. If the SRT is missing, ask for it.
 3. Optional from the user: their page/channel name (a small watermark pill at the top), `PART` badge number (e.g., `PART 1`, `PART 2`), preferred characters or scene ideas, an ending line. If a page name is given, set `PAGE_NAME` in `src/brand.ts`; otherwise leave it empty (no watermark).
 
@@ -25,27 +25,27 @@ All code is bundled in this skill folder under `template/` (a ready Remotion pro
    - `src/data.ts`: `TOTAL`, `CAPS` (captions), `SPEAK` (who speaks when), `SCENE_TAGS`, `PART_BADGE`, `SFX`. The file in the template is an EXAMPLE from an earlier video: replace its contents completely.
    - `src/scenes.tsx`: one component per scene and the `SCENES` list. The template contains example scenes; copy and adapt, do not keep unrelated ones.
    - From the SRT, split the narration into scenes (a new scene at each change of place, time, speaker or idea, cutting inside voice pauses every **4–6 seconds**), decide the characters, and make each scene show what the sentence says. End on the story's final lesson/outcome scene and hold it `~1.5 s` after the voice ends. Do not add any receipt/bill card.
-6. **Verify before rendering:** `npx tsc --noEmit`; then `npx remotion still src/index.ts StoryVideo out/f_<n>.png --frame <n> --browser-executable=<browser>` for one frame in every scene and caption; tile the stills into one contact sheet (PIL) and LOOK at it. Fix overlaps (tag chip vs content, content vs caption zone, text overflow, wrong red highlight, **any remaining white border**, **any detached hand prop**, **frozen/static characters**). Never render blind.
+6. **Verify before rendering:** `npx tsc --noEmit`; then `npx remotion still src/index.ts StoryVideo out/f_<n>.png --frame <n> --browser-executable=<browser>` for one frame in every scene and caption; tile the stills into one contact sheet (PIL) and LOOK at it. Fix overlaps (tag chip vs content, content vs caption zone, text overflow, wrong key-word colour, **any remaining white border**, **any detached hand prop**, **frozen/static characters**). Never render blind.
 7. **Render:** `nohup npx remotion render src/index.ts StoryVideo out/reel.mp4 --codec h264 --crf 20 --overwrite --concurrency <nproc, max 2> --browser-executable=<browser> > out/render.log 2>&1 &` then poll `tail -c 200 out/render.log` until `"Encoded N/N"` (~5 min per 60 s on 2 cores). Do not end your turn while it runs.
 8. **Deliver:** `ffmpeg -y -i out/reel.mp4 -c:v libx264 -preset veryfast -crf 24 -pix_fmt yuv420p -movflags +faststart tmp.mp4 && ffmpeg -y -i tmp.mp4 -c:v copy -af loudnorm=I=-16:TP=-1.5:LRA=11 -c:a aac -b:a 160k -movflags +faststart final.mp4`. `ffprobe` must show `1080×1920`, `duration = TOTAL`, `30 fps`; look at 3–4 frames of the final file. Send `final.mp4` with one line (in Odia) on what is imperfect and one suggested next step.
 
 ## Mapped Character, Animal & Silhouette Sheets (2D Only)
-- **Key Story Photo (2D-Converted, No White Border):** `watermarked_img_15309015430294610484.png` (Black Pigeon scene — strip white borders, outer halos, and corner watermarks before locking layers).
-- **Pose Reference:** `36349.jpg` (Shambhu / village action turnaround).
+- **Key Story Photo (2D-Converted, No White Border):** `watermarked_img_15309015430294610484.png` (Black Pigeon scene — convert strictly to flat 2D layers; strip all white borders, outer halos, edge bleed, and corner watermarks before locking layers).
+- **Pose Turnaround / Action Reference:** `36349.jpg` (Shambhu style — walk, sit, carry sack, greet, think).
 - **Villagers & Everyday Roles:** `36341.jpg`, `36342.jpg`, `36344.jpg`, `36346.jpg`.
-- **2D-Cutout Modern / Village Cast:** `36343.jpg`, `36348.jpg`.
-- **Folk & Mythology:** `36340.jpg`, `36345.jpg`.
+- **2D-Cutout Modern / Professional Cast:** `36343.jpg`, `36348.jpg`.
+- **Folk & Mythology Roles:** `36340.jpg`, `36345.jpg`.
 - **Fantasy & Mystery Cast:** `36347.jpg`.
-- **Colored Cartoon Animals & Wildlife:** `36367.jpg`, `36367_2.jpg`, `36363.jpg`, `36363_2.jpg`, `36362.jpg`, `36358.jpg`.
+- **Colored Cute Cartoon Animals & Wildlife:** `36367.jpg`, `36367_2.jpg`, `36363.jpg`, `36363_2.jpg`, `36362.jpg`, `36358.jpg`.
 - **Chibi / Sticker Mascots:** `36361.jpg`.
-- **Silhouettes & Horizon Layers:** `36364.jpg`, `36364_2.jpg`, `36365.jpg`, `36365_2.jpg`.
+- **Silhouettes & Parallax Horizons:** `36364.jpg`, `36364_2.jpg`, `36365.jpg`, `36365_2.jpg`.
 
 ## Mapped Background & Day/Night Plates (2D Only)
-- **Rural Day:** `36383.jpg`, `36380.jpg`, `36381.jpg`, `36382.jpg`, `36379.jpg`, `36370.jpg`, `36369.jpg`.
+- **Rural Day Backgrounds:** `36383.jpg`, `36380.jpg`, `36381.jpg`, `36382.jpg`, `36379.jpg`, `36370.jpg`, `36369.jpg`.
 - **Sky, Mountain & Cloud Parallax:** `36378.jpg`, `36373.jpg`, `36368.jpg`.
-- **Night & Mystery:** `36377.jpg`, `36372.jpg`, `36371.jpg`.
-- **Volcano / Dusk:** `36376.jpg` | **Forest:** `36375.jpg` | **Desert:** `36374.jpg` | **Jungle Plates:** `36366.jpg`, `36360.jpg`, `36357.jpg`.
-- **Day / Dusk / Night Split & Time-Shift Plates:** `36356.jpg`, `36355.jpg`, `36354.jpg`, `36353.jpg`, `36353_2.jpg`, `36352.jpg`, `36351.jpg` (crop stray `day`/`night` text and split panels before using in `public/backgrounds/`).
+- **Night Forest, Moon & Mystery Plates:** `36377.jpg`, `36372.jpg`, `36371.jpg`.
+- **Volcano / Dusk Danger:** `36376.jpg` | **Forest Clearing:** `36375.jpg` | **Desert / Hot Sun:** `36374.jpg` | **Jungle Wildlife Plates:** `36366.jpg`, `36360.jpg`, `36357.jpg`.
+- **Day / Dusk / Night Split & Time-Shift Plates:** `36356.jpg`, `36355.jpg`, `36354.jpg`, `36353.jpg`, `36353_2.jpg`, `36352.jpg`, `36351.jpg` (crop stray `day`/`night` labels and split left/right panels before placing in `public/backgrounds/`).
 
 ## Writing scenes (kit cheat-sheet, all in `src/kit.tsx`)
 - **Pure 2D Rule (NO 3D):** Render strictly as a flat 2D vector / paper-cutout video. Do not use 3D shaders, depth meshes, perspective 3D extrusions, or 3D camera orbits.
@@ -64,11 +64,11 @@ All code is bundled in this skill folder under `template/` (a ready Remotion pro
   - **Evening/Sunset (`ସନ୍ଧ୍ୟା`, `ବେଳ ବୁଡ଼ିବା`, `ସୂର୍ଯ୍ୟାସ୍ତ`):** Warm gradient `#FF8C00 → #FFD700`, low setting sun, long shadows.
   - **Night (`ରାତି`, `ଅନ୍ଧାର`, `ଚନ୍ଦ୍ର`, `ତାରା`):** Deep navy `#0F1B33 → #1E3254`, glowing moon `#FDE68A`, twinkling stars, dark trees `#162A22`, floating fireflies.
   - **Window View (`ଘର ଭିତରେ`, `ରୁମ୍`):** 4-pane wooden window reflects the active Day/Night state.
-- **Auto 2D Animals & Silhouettes (Text-Triggered):** Farm animals (cow, goat, sheep, horse, donkey, dog, cat, hen, duck, pigeon, mouse, rabbit, bee, fish, frog, tortoise) & Jungle animals (lion, tiger, elephant, giraffe, monkey, zebra, bear, panda, deer, wolf, gorilla, hippo, rhino, hyena, boar, leopard, owl, crocodile). Use clean flat-vector style for Panchatantra/moral scenes, or solid black silhouettes (`#000000`) for mystery/night scenes. Animate wings, tails, hops, or gentle drifts.
+- **Auto 2D Animals & Silhouettes (Text-Triggered):** Farm animals (cow, goat, sheep, horse, donkey, dog, cat, hen, duck, pigeon, mouse, rabbit, bee, fish, frog, tortoise) & Jungle animals (lion, tiger, elephant, giraffe, monkey, zebra, bear, panda, deer, wolf, gorilla, hippo, rhino, hyena, boar, leopard, owl, crocodile). Use clean flat-vector style for Panchatantra/moral scenes, or solid black silhouettes (`#000000`) for mystery/night scenes.
 - **Auto 15 Backgrounds (Text-Triggered):** (1) Village street & houses, (2) Farmland/fields, (3) Banyan tree platform (`chabutara`), (4) Riverside hut, (5) Deep jungle clearing, (6) Blue sky & clouds, (7) Snowy mountains & sunrise meadow, (8) Moonlit night mountains, (9) Moonlit grassy forest night, (10) Dark misty mystery forest, (11) Red-roof village house, (12) Ancient tower & adventure valley, (13) Volcano/lava, (14) Desert/cactus, (15) Simple teal sky & rolling hills.
-- **Pacing:** Cut on voice pauses; `10–14` cuts per `60 s` (every `4–6 s`); every scene has motion (`Math.sin(f/8)*2` bounce, `blinkAt(f)`, spring pops, 2D Ken Burns zoom `1.0 → 1.08`, parallax background drift, torn-paper wipe with `paper_tear` SFX).
+- **Pacing:** Cut on voice pauses; `10–14` cuts per `60 s` (every `4–6 s`); every scene has motion (`Math.sin(f/8)*2` bounce, `blinkAt(f)`, spring pops, slow Ken Burns zoom `1.0 → 1.08`, torn-paper wipe with `paper_tear` SFX).
 - **Mouths:** List a speaker's time windows in `SPEAK` (`{shambhu:[[s,e]], ...}`); `mouthOpen(who, t)` checks voice loudness from `rms.json` so the mouth moves only when sound is present.
-- **Captions (Black Text + Red Word-by-Word Highlight):** `CAPS` entries `{s, e, t, who?}`; `{word}` = red key word (`#C8451E`), `\n` = line break (max 2 lines, ≈26 chars per line). Sync each spoken Odia word to `rms.json` / SRT timings and sweep a red highlight (`#D62828` / `#C8451E`, `borderRadius: 6`, `padding: '2px 6px'`, subtle spring `scale: 1.0 → 1.06`) across the active word on the black-text (`#111111`) torn-paper strip (`#F6EFE8`).
+- **Captions (Black Text + Word-by-Word Red Highlight):** `CAPS` entries `{s, e, t, who?}`; `{word}` = red key word (`#C8451E`), `\n` = line break (max 2 lines, ≈26 chars per line). Sync each spoken Odia word to `rms.json` / SRT timings and sweep a red highlight (`#D62828` / `#C8451E`, `borderRadius: 6`, `padding: '2px 6px'`, quick spring `scale: 1.0 → 1.06`) across the active word on the black-text (`#111111`) torn-paper strip (`#F6EFE8`).
 - **Scene tags:** `SCENE_TAGS` `{s, e, tag}`: `1–3` Odia words inside a yellow torn-paper chip with a red circle `PART` badge (`Noto Sans Oriya`).
 - **SFX:** `SFX` entries `[file, second, volume]` (`paper_tear`, `whoosh`, `tick`, `pop`, `stamp`, `pad`).
 
@@ -79,4 +79,4 @@ Cream `#E6DDCB`, beige `#DDCFB7`, ink `#2B1D14`, accent red `#C8451E`, caption t
 Build only what the SRT says. Do not add politics, hatred, shaming of real people, or medical/financial advice presented as fact; handle sensitive topics gently. Do not copy another page's characters, scenes or designs. Never promise income or reach.
 
 ## QA before sending
-Caption wording equals the SRT; conjuncts correct; red word-by-word highlight synced with voice; **zero white borders** on characters/props; **hand props firmly locked** inside the hand `<g>` group; **characters actively moving (no frozen poses)**; **pure 2D video (no 3D)**; tag chip big and not overlapped; nothing but the chrome in the top 115 / bottom 160 px zones; the last scene ends exactly at the end of the video; `1080×1920`, `30 fps`; audio length = video length.
+Caption wording equals the SRT; conjuncts correct; red word-by-word highlight synced with voice over black base text; **zero white borders** on characters/props; **hand props firmly locked** inside the hand `<g>` group; **characters actively moving (no frozen poses)**; **pure 2D video (no 3D)**; tag chip big and not overlapped; nothing but the chrome in the top 115 / bottom 160 px zones; the last scene ends exactly at the end of the video; `1080×1920`, `30 fps`; audio length = video length.
