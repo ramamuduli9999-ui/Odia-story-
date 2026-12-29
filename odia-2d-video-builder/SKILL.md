@@ -57,3 +57,33 @@ Build only what the SRT says. Do not add politics, hatred, shaming of real peopl
 
 ## QA before sending
 Caption wording equals the SRT; conjuncts correct; **black base text with red word-by-word highlight synced with voice**; **zero white borders** on characters/props; **hand props firmly locked** inside the hand `<g>` group; tag chip big and not overlapped; nothing but the chrome in the top 115 / bottom 160 px zones; the last scene ends exactly at the end of the video; `1080×1920`, `30 fps`; audio length = video length.
+
+---
+
+## Added: Detailed Scene & Caption Sync Rules
+- Never drop or clip any SRT line (including mid-scene reactions such as `ତାର ହାତ ଥରିଗଲା।`); verify no empty caption gaps occur inside active narration blocks.
+- Keep base caption text `#111111` on torn-paper strips (`#F6EFE8`) and sweep active word highlights in `#D62828` / `#C8451E` synced to `rms.json` / SRT. No line should start pre-highlighted red before being spoken.
+- Match every `SCENE_TAGS` window to its scene cut, keep `PART` badge numerals centered in `Noto Sans Oriya` bold, and hold the final cliffhanger/moral frame ~1.5 s after voice ends before fading out.
+
+## Added: 2D Cartoon Character Detail Rules
+- **Pure 2D Flat-Vector Style:** Clean `#2A1A12` dark outlines, soft flat shading, zero white or yellow sticker borders, zero 3D shading.
+- **Consistent Cast Presets:** Lock character palettes `(skin, ear, shirt, pants, hair)` and accessories across episodes.
+- **Alive Motion in Every Shot:** Never render static poses; combine locomotion (`x` travel + stride bounce `Math.abs(Math.sin(f/5))*4` + `flip` turns), arm/hand gestures, cloth/gamcha sway, `blinkAt(f)` blinks, emotion shifts (`smile`, `sad`, `shocked` + sweat drop), and `mouthOpen(who, t)` lip-sync from `rms.json`.
+- **Strict Hand-Prop Locking:** Nest held props (torch, slingshot, sack, stick, axe, book, umbrella) directly inside the character's `hand` / `arm` `<g>` group so nothing floats or detaches.
+
+## Added: All 2D India Style Project Structure
+```text
+odia-2d-india-video-builder/
+├── SKILL.md
+├── .github/workflows/main.yml
+├── input/ (voice.mp3|m4a, input.srt, story.txt|json)
+├── output/ (final.mp4, voice.mp3, input.srt, story.json)
+└── template/
+    ├── package.json, tsconfig.json, gen-sfx.mjs
+    ├── tools/make_rms.py
+    ├── public/
+    │   ├── voice.mp3, fonts/, sfx/
+    │   ├── characters/ (india-rural/, india-folk/, india-mystery/)
+    │   ├── animals/ (desi-farm/, bharat-jungle/)
+    │   └── backgrounds/ (odisha-village/, farms-rivers/, festivals-town/, night-mystery/)
+    └── src/ (index.ts, Root.tsx, Video.tsx, brand.ts, theme.ts, rms.json, kit.tsx, figures.tsx, chrome.tsx, data.ts, scenes.tsx)
